@@ -589,3 +589,15 @@ test('the frame needs no picture and goes into the enlarged view and back', asyn
   await page.locator('.cam-big').click();
   await expect(page.locator('.w.cam .cam-frame')).toBeVisible();
 });
+
+test('camera stops polling frames while the panel is idle', async ({ page }) => {
+  await show(page);
+  await expect.poll(() => page.evaluate(() => window.__camRequests)).toBeGreaterThan(0);
+  await page.evaluate(() => window.onAppPause(true));
+  await page.waitForTimeout(300); // let any in-flight request settle
+  const before = await page.evaluate(() => window.__camRequests);
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => window.__camRequests)).toBe(before);
+  await page.evaluate(() => window.onAppPause(false));
+  await expect.poll(() => page.evaluate(() => window.__camRequests)).toBeGreaterThan(before);
+});
