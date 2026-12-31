@@ -804,7 +804,7 @@ W.truenas = {
     };
     const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (view?.isConnected) fit(view); }) : null;
     watch?.observe(box);
-    const tick = every(5000, async () => { await load(); if (data && !failed) { okAt = Date.now(); remember(); } draw(); });
-    return { update: () => { tick(); draw(); }, destroy() { watch?.disconnect(); } };
+    const tick = every(5000, async () => { if (idle()) return; await load(); if (data && !failed) { okAt = Date.now(); remember(); } draw(); });
+    return { update: () => { if (!idle()) tick(); draw(); }, destroy() { watch?.disconnect(); } };
   },
 };

@@ -533,3 +533,24 @@ test('the Unraid views are translated', async ({ page }) => {
   await open(page, { ...unraid('docker'), display: { language: 'fr' } });
   await expect(page.locator('.w-truenas .tn-app').first().locator('.kp-info')).toHaveText('Allumé depuis 10h · En mauvaise santé');
 });
+
+test('NAS state is not polled while the panel is idle', async ({ page }) => {
+  await page.clock.install();
+  await open(page, unraid());
+  await expect(page.locator('.w-truenas .tn-card')).toBeVisible();
+  await page.evaluate(() => {
+    window.__nasReads = 0;
+    const prev = window.fetch;
+    window.fetch = (input, init) => {
+      if (new URL(String(input), location.href).pathname.endsWith('/api/truenas')) window.__nasReads++;
+      return prev(input, init);
+    };
+  });
+  await page.evaluate(() => window.onAppPause(true));
+  const before = await page.evaluate(() => window.__nasReads);
+  await page.clock.runFor(15000);
+  expect(await page.evaluate(() => window.__nasReads)).toBe(before);
+  await page.evaluate(() => window.onAppPause(false));
+  await page.clock.runFor(7000);
+  expect(await page.evaluate(() => window.__nasReads)).toBeGreaterThan(before);
+});
